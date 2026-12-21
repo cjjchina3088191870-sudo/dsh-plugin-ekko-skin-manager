@@ -4,6 +4,16 @@ import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {acquireShared} from '../src/shared-lease.mjs';
 const runtime=process.env.DSH_MODULES;
+test('uses the Cordis 4.2 root symbol when accessing the old root property throws',()=>{
+ const fiber={dispose(){}},root={plugin:()=>fiber};
+ const ctx={
+  [Symbol.for('cordis.root')]:root,
+  get root(){throw Error('dependency root is not declared');},
+  effect(setup){this.cleanup=setup();},
+ };
+ assert.equal(acquireShared(ctx,'cordis-4.2',{},{}),fiber);
+ ctx.cleanup();
+});
 test('two independently bundled themes share one root owner; removing the first keeps the second working',{skip:!runtime},async()=>{
  const {Context}=await import(pathToFileURL(runtime+'/cordis/lib/index.js'));
  const copy=(await import('../src/shared-lease.mjs?second-bundle')).acquireShared;
